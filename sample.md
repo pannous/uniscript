@@ -67,6 +67,8 @@ circle := <:pi> * r<:upper 2>  // \:infinity <:nosuchthing> <:greek q>
 - `<:fracture A>` → <:fracture A>  
 - `<:fracture A b c >` → <:fracture A b c >  
 - `<:fracture> A b c <:>` → <:fracture> A b c <:>  
+- `<:fracture> A b c </:>` → <:fracture> A b c </:>  
+- `<:fracture> A b c <:/>` → <:fracture> A b c <:/>  
 - `<:greek> a b g d phi<:/greek>` → <:greek> a b g d phi<:/greek>  
 - `<:greek> athos <:/greek> <:greek eta Omega>` → <:greek> athos <:/greek> <:greek eta Omega>  
 - `|<:greek> athos <:/greek>|<:greek>  athos  <:/greek>|` → |<:greek> athos <:/greek>|<:greek>  athos  <:/greek>| (a block tag eats one space on its inner side)  
