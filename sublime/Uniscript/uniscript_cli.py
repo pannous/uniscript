@@ -38,6 +38,7 @@ CHECKOUT_INDEX = os.path.join("data", "entities.idx")  # compiled into the binar
 REVERSE_FLAG = "--reverse"
 LENIENT_FLAG = "--lenient"  # unknown entities stay as written, with a warning, instead of failing the conversion
 EXPLICIT_FLAG = "--explicit"  # <:alpha> → \:alpha, <:color red A> → <:color red A/>
+LATEX_FLAG = "--latex"  # the text is LaTeX: \(\lambda x.\ t\) → λx. t, with --reverse \:lambda x. t
 INLINE_TAG_WARNING = "looks like an opening tag"
 EXPLICIT_COMMAND_CAPTION = "Uniscript: Make Tags Explicit"  # Default.sublime-commands
 WARNING_PREFIX = "warning: "
@@ -123,11 +124,11 @@ def run(arguments, text="", binary=""):
     return process.stdout.decode("utf-8"), messages
 
 
-def convert(text, reverse=False, binary="", explicit=False):
-    """Uniscript → Unicode (reverse: Unicode → uniscript, explicit: uniscript with its inline tags made explicit);
-    returns the text and the converter's warnings"""
-    flag = EXPLICIT_FLAG if explicit else REVERSE_FLAG if reverse else LENIENT_FLAG
-    output, messages = run([flag], text, binary)
+def convert(text, reverse=False, binary="", explicit=False, latex=False):
+    """Uniscript → Unicode (reverse: Unicode → uniscript, explicit: uniscript with its inline tags made explicit,
+    latex: LaTeX → Unicode, with reverse → uniscript); returns the text and the converter's warnings"""
+    flags = ([LATEX_FLAG] if latex else []) + [EXPLICIT_FLAG if explicit else REVERSE_FLAG if reverse else LENIENT_FLAG]
+    output, messages = run(flags, text, binary)
     if not text.endswith("\n") and output.endswith("\n"):
         output = output[:-1]  # the converter always ends its output with a newline
     warnings = [line[len(WARNING_PREFIX):] if line.startswith(WARNING_PREFIX) else line for line in messages.splitlines()]

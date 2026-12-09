@@ -16,6 +16,7 @@ mod entity_names_test;
 mod filler_names_test;
 mod inline_tags_test;
 mod latex_names_test;
+mod latex_test;
 mod lenient_test;
 mod local_entities_test;
 mod meta_test;

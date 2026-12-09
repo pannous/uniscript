@@ -84,3 +84,7 @@
   the whole reading and its homophones by frequency first (shi 是, shi.2 匙 …), then longer readings (shi1 …). Tab only
   binds there through the keymap context `uniscript_block_word` (EventListener.on_query_context); text_up_to returns ""
   without any `<:` in the buffer, so ordinary files pay nothing per keystroke. tests/sublime/test_sublime_block_words.py.
+- LaTeX (2026-12-09): *LaTeX → Unicode* / *LaTeX → Uniscript* (context menu, palette) run `uniscript --latex` / `-r --latex`
+  on the selection (src/latex.rs). Commands resolve by exact name only (no loose reading: `\foo` was vai-foo ꕽ); the
+  space after a command is dropped only after a letter (`\lambda x` λx, `\in A` ∈ A); uniscript output keeps the LaTeX
+  names (`\:lambda`, `<:double-struck N/>`). tests/latex_test.rs, tests/sublime/test_sublime_latex.py.

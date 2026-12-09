@@ -14,6 +14,7 @@
 mod algorithmic_names;
 pub mod entities;
 pub mod index;
+mod latex;
 pub mod meta;
 
 use index::{Index, Table};

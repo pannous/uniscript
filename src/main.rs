@@ -4,6 +4,7 @@
 //! uniscript --explicit "<:alpha> <:color red A>"   → \:alpha <:color red A/>   (inline tags, which warn, made explicit)
 //! echo "<:alpha>" | uniscript → α (stdin when no text is given)
 //! uniscript [-r] /path/file.txt → the file's content converted (arguments starting with / are files)
+//! uniscript --latex '\(\Pi(x:A).\ B(x)\)'   → Π(x:A). B(x)   (-r --latex: LaTeX → uniscript \:Pi(x:A). B(x))
 //! uniscript --html "<:font cuneiform-hittite>𒀭<:/font>"   meta information as <span lang style> instead of TAG sequences
 //! ./.uniscript, its parents' and ~/.uniscript add or override names (`virus: 🦠`, format of data/entities/)
 //! uniscript names              every name with its text, tab separated (`alpha	α`, blocks `fracture `, `fracture A	𝔄`)
@@ -32,8 +33,9 @@ const HTML_FLAG: &str = "--html";
 const LENIENT_FLAG: &str = "--lenient";
 const EXPLICIT_FLAG: &str = "--explicit";
 const ASCII_FLAG: &str = "--ascii";
+const LATEX_FLAG: &str = "--latex";
 const FILE_PREFIX: char = '/';
-const FLAGS: [&str; 7] = ["-r", "--reverse", STRICT_FLAG, HTML_FLAG, LENIENT_FLAG, EXPLICIT_FLAG, ASCII_FLAG];
+const FLAGS: [&str; 8] = ["-r", "--reverse", STRICT_FLAG, HTML_FLAG, LENIENT_FLAG, EXPLICIT_FLAG, ASCII_FLAG, LATEX_FLAG];
 
 fn main() -> ExitCode {
 	let arguments: Vec<String> = std::env::args().skip(1).collect();
@@ -73,6 +75,16 @@ fn convert(arguments: &[String]) -> Result<(), String> {
 	} else {
 		words.join(" ")
 	};
+	if flag(LATEX_FLAG) {
+		let converter = converter();
+		let (converted, warnings) = if reverse { converter.latex_to_uniscript(&text) } else { converter.from_latex(&text) };
+		if let Some(first) = warnings.first().filter(|_| strict) {
+			return Err(first.to_string());
+		}
+		warnings.iter().for_each(|warning| eprintln!("warning: {warning}"));
+		print_line(&if reverse && flag(ASCII_FLAG) { uniscript::ascii_escaped(&converted) } else { converted });
+		return Ok(());
+	}
 	let converted = if reverse && flag(ASCII_FLAG) {
 		uniscript::ascii_escaped(&converter().to_uniscript(&text))
 	} else if reverse {
@@ -97,11 +109,16 @@ fn convert(arguments: &[String]) -> Result<(), String> {
 		warnings.iter().for_each(|warning| eprintln!("warning: {warning}"));
 		converted
 	};
-	print!("{converted}");
-	if !converted.ends_with('\n') {
+	print_line(&converted);
+	Ok(())
+}
+
+/// The output ends with a line break
+fn print_line(text: &str) {
+	print!("{text}");
+	if !text.ends_with('\n') {
 		println!();
 	}
-	Ok(())
 }
 
 /// The built-in entities with the local `.uniscript` files on top; a broken file warns and is left out
