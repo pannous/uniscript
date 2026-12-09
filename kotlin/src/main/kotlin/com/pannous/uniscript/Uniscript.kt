@@ -21,7 +21,9 @@ private const val UNICODE_ESCAPE_LETTER = 'U'
 private const val ESCAPED_UNICODE = "<:U>"
 /** A code point token: `U+1F60D`, `U1F60D`, `0x1F60D` in any case (1–8 hex digits) or bare `1F60D` (4–8, so a mistyped
  *  short name stays unknown) */
-private val CODE_POINT = Regex("(?:[Uu]\\+?|0[xX])([0-9A-Fa-f]{1,8})|([0-9A-Fa-f]{4,8})")
+private val CODE_POINT = Regex("(?:[Uu]\\+?(?:0[xX])?|0[xX])([0-9A-Fa-f]{1,8})|([0-9A-Fa-f]{4,8})")
+/** `u+0x1BD6D`, `u0x1BD6D`: a Unicode prefix stacked on a hex one is read, with a warning naming the plain forms */
+private val STACKED_CODE_POINT = Regex("[Uu]\\+?0[xX]([0-9A-Fa-f]{1,8})")
 /** <:bold 0x41>, <:red U+2661>: a block operand is a code point only with a prefix, so beef stays a word */
 private val OPERAND_CODE_POINT = Regex("(?:[Uu]\\+|0[xX])([0-9A-Fa-f]{1,8})")
 /** `U1F60D` after a backslash: `\U1F60D`, the only marker without a colon, 4–8 hex digits as a whole name token */
@@ -349,6 +351,7 @@ private class Conversion(val index: EntityIndex, val source: String, val lenient
 	 *  stays `written`; null for no code point token */
 	private fun codePoint(token: String, written: String, at: Int): String? {
 		val value = codePointValue(token) ?: return null
+		STACKED_CODE_POINT.matchEntire(token)?.let { warn("$token has two prefixes: write \\:0x${it.groupValues[1]} or \\:U+%04X".format(value), at) }
 		if (value <= Character.MAX_CODE_POINT && value !in Character.MIN_SURROGATE.code..Character.MAX_SURROGATE.code) return value.toInt().asText()
 		warn("invalid code point U+%04X".format(value), at)
 		return written

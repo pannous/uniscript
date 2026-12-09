@@ -255,7 +255,8 @@
 		["<:red-haired woman>", "👩‍🦰", "<:red-haired woman> looks like an opening tag: write <:red-haired> woman <:/red-haired> or <:red-haired woman/>", 0],
 		["x <:U+03B1>", "x α", "<:U+03B1> looks like an opening tag: write <:U+03B1/>", 2],
 		["<:chinese> abcde <:/chinese>", "abcde", "no chinese form of abcde", 11],
-		["<:chinese> shi qqq <:/chinese>", "是 qqq", "no chinese form of qqq", 11]
+		["<:chinese> shi qqq <:/chinese>", "是 qqq", "no chinese form of qqq", 11],
+		["\\:u+0x1bd6d", "𛵭", "u+0x1bd6d has two prefixes: write \\:0x1bd6d or \\:U+1BD6D", 0]
 	],
 	"errors": [
 		["<:nosuchthing> x", "UnknownEntity", "nosuchthing"],

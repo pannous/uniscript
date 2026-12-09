@@ -215,6 +215,8 @@ static const warning_case warns[] = {
 	{"x <:U+03B1>", "x α", "<:U+03B1> looks like an opening tag: write <:U+03B1/>", 2},
 	{"<:chinese> abcde <:/chinese>", "abcde", "no chinese form of abcde", 11},
 	{"<:chinese> shi qqq <:/chinese>", "是 qqq", "no chinese form of qqq", 11},
+	/* a Unicode prefix stacked on a hex one is read, with a warning naming the plain forms */
+	{"\\:u+0x1bd6d", "𛵭", "u+0x1bd6d has two prefixes: write \\:0x1bd6d or \\:U+1BD6D", 0},
 };
 
 /* errors in UNISCRIPT_WARN */

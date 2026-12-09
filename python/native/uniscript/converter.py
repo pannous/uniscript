@@ -19,7 +19,9 @@ READ_VERSION = re.compile(r"https://uniscript\.org/v[0-9]+")
 MARKER = re.compile(r"<:|\\(?=\\?(?::|U[0-9A-Fa-f]{4,8}(?![A-Za-z0-9_-])))")
 # a code point token: U+1F60D, U1F60D, 0x1F60D in any case (1–8 hex digits) or bare 1F60D (4–8, so a mistyped short
 # name stays unknown)
-CODE_POINT = re.compile(r"(?:[Uu]\+?|0[xX])([0-9A-Fa-f]{1,8})|([0-9A-Fa-f]{4,8})")
+CODE_POINT = re.compile(r"(?:[Uu]\+?(?:0[xX])?|0[xX])([0-9A-Fa-f]{1,8})|([0-9A-Fa-f]{4,8})")
+# u+0x1BD6D, u0x1BD6D: a Unicode prefix stacked on a hex one is read, with a warning naming the plain forms
+STACKED_CODE_POINT = re.compile(r"[Uu]\+?0[xX]([0-9A-Fa-f]{1,8})")
 OPERAND_CODE_POINT = re.compile(r"(?:[Uu]\+|0[xX])([0-9A-Fa-f]{1,8})")  # <:bold 0x41>, <:red U+2661>; beef stays a word
 # U1F60D after a backslash: \U1F60D, the only marker without a colon, 4–8 hex digits as a whole name token
 UNICODE_ESCAPE = re.compile(r"U([0-9A-Fa-f]{4,8})(?![A-Za-z0-9_-])")
@@ -639,6 +641,9 @@ class Uniscript:
         value = code_point_value(token)
         if value is None:
             return None
+        stacked = STACKED_CODE_POINT.fullmatch(token)
+        if stacked:
+            self._warn(f"{token} has two prefixes: write \\:0x{stacked[1]} or \\:U+{value:04X}", at)
         if value <= MAX_CODE_POINT and value not in SURROGATES:
             return chr(value)
         self._warn(f"invalid code point U+{value:04X}", at)

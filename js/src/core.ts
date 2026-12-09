@@ -48,7 +48,9 @@ const LINE_BREAKS = ["\r\n", "\n"];
 const BLOCK_PADDING = ["\r\n", " ", "\t", "\n", "\r"];
 /** A code point token: `U+1F60D`, `U1F60D`, `0x1F60D` in any case (1–8 hex digits) or bare `1F60D` (4–8, so a mistyped
  * short name stays unknown) */
-const CODE_POINT = /^(?:(?:[Uu]\+?|0[xX])([0-9A-Fa-f]{1,8})|([0-9A-Fa-f]{4,8}))$/;
+const CODE_POINT = /^(?:(?:[Uu]\+?(?:0[xX])?|0[xX])([0-9A-Fa-f]{1,8})|([0-9A-Fa-f]{4,8}))$/;
+/** `u+0x1BD6D`, `u0x1BD6D`: a Unicode prefix stacked on a hex one is read, with a warning naming the plain forms */
+const STACKED_CODE_POINT = /^[Uu]\+?0[xX]([0-9A-Fa-f]{1,8})$/;
 /** <:bold 0x41>, <:red U+2661>: a block operand is a code point only with a prefix, so beef stays a word */
 const OPERAND_CODE_POINT = /^(?:[Uu]\+|0[xX])([0-9A-Fa-f]{1,8})$/;
 /** `U1F60D` after a backslash: `\U1F60D`, the only marker without a colon, 4–8 hex digits as a whole name token */
@@ -733,6 +735,8 @@ export class Uniscript {
 	#codePoint(token: string, written: string, at: number): string | undefined {
 		const value = codePointValue(token);
 		if (value === undefined) return undefined;
+		const stacked = STACKED_CODE_POINT.exec(token);
+		if (stacked) this.#warn(`${token} has two prefixes: write \\:0x${stacked[1]} or \\:U+${value.toString(16).toUpperCase().padStart(4, "0")}`, at);
 		if (value <= MAX_CODE_POINT && (value < SURROGATES[0] || value > SURROGATES[1])) return String.fromCodePoint(value);
 		this.#warn(`invalid code point U+${value.toString(16).toUpperCase().padStart(4, "0")}`, at);
 		return written;

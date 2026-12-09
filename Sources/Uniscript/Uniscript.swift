@@ -370,6 +370,9 @@ private final class Conversion {
 	/// `written`; nil for no code point token
 	private func codePoint(_ token: String, written: String, _ at: Int) -> String? {
 		guard let value = codePointValue(token) else { return nil }
+		if let digits = stackedHexDigits(token) {
+			warn("\(token) has two prefixes: write \\:0x\(digits) or \\:U+\(String(format: "%04X", value))", at)
+		}
 		if let scalar = Unicode.Scalar(value) { return String(scalar) }
 		warn("invalid code point U+\(String(format: "%04X", value))", at)
 		return written
@@ -942,8 +945,20 @@ func operandCodePoint(_ token: String) -> Unicode.Scalar? {
 	return hexValue(token.dropFirst(prefix.count), minimum: 1).flatMap(Unicode.Scalar.init)
 }
 
+/// `u+0x1BD6D`, `u0x1BD6D`: a Unicode prefix stacked on a hex one is read, with a warning naming the plain forms
+private let unicodePrefixes = ["U+", "u+", "U", "u"]
+private let hexPrefixes = ["0x", "0X"]
+
+/// The digits after two stacked prefixes: `1bd6d` of `u+0x1bd6d` and `u0x1bd6d`
+func stackedHexDigits(_ token: String) -> Substring? {
+	guard let unicode = unicodePrefixes.first(where: token.hasPrefix) else { return nil }
+	let rest = token.dropFirst(unicode.count)
+	return hexPrefixes.first(where: rest.hasPrefix).map { rest.dropFirst($0.count) }
+}
+
 /// The value of a code point token: `U+1F60D`, `U1F60D`, `0x1F60D` (1–8 hex digits) or bare `1F60D` (4–8)
 public func codePointValue(_ token: String) -> UInt32? {
+	if let digits = stackedHexDigits(token) { return hexValue(digits, minimum: 1) }
 	if let prefix = codePointPrefixes.first(where: token.hasPrefix) {
 		return hexValue(token.dropFirst(prefix.count), minimum: 1)
 	}

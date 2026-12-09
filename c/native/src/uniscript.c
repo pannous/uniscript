@@ -150,8 +150,24 @@ static bool hex_value(str digits, size_t minimum, uint32_t *value) {
 	return true;
 }
 
+/* The digits after two stacked prefixes (1bd6d of u+0x1bd6d and u0x1bd6d), read with a warning naming the plain forms */
+static bool stacked_hex_digits(str token, str *digits) {
+	static const char *const unicode_prefixes[] = { "U+", "u+", "U", "u" }; /* U+ before U */
+	static const char *const hex_prefixes[] = { "0x", "0X" };
+	for (size_t i = 0; i < sizeof unicode_prefixes / sizeof *unicode_prefixes; i++) {
+		if (!str_starts(token, unicode_prefixes[i])) continue;
+		str rest = str_from(token, strlen(unicode_prefixes[i]));
+		for (size_t j = 0; j < sizeof hex_prefixes / sizeof *hex_prefixes; j++)
+			if (str_starts(rest, hex_prefixes[j])) { *digits = str_from(rest, strlen(hex_prefixes[j])); return true; }
+		return false;
+	}
+	return false;
+}
+
 /* The value of a code point token: U+1F60D, U1F60D, 0x1F60D in any case (1–8 hex digits) or bare 1F60D (4–8) */
 static bool code_point_value(str token, uint32_t *value) {
+	str digits;
+	if (stacked_hex_digits(token, &digits)) return hex_value(digits, 1, value);
 	static const char *const prefixes[] = { "U+", "u+", "0x", "0X", "U", "u" }; /* U+ before U */
 	for (size_t i = 0; i < sizeof prefixes / sizeof *prefixes; i++)
 		if (str_starts(token, prefixes[i])) return hex_value(str_from(token, strlen(prefixes[i])), 1, value);
@@ -660,6 +676,9 @@ static bool meta_tag(converter *self, buf *out, str content, size_t at, bool *ha
 static bool code_point(converter *self, buf *out, str token, str written, size_t at) {
 	uint32_t value;
 	if (!code_point_value(token, &value)) return false;
+	str digits;
+	if (stacked_hex_digits(token, &digits))
+		warn(self, at, "%.*s has two prefixes: write \\:0x%.*s or \\:U+%04X", (int)token.n, token.p, (int)digits.n, digits.p, value);
 	if (value <= MAX_CODE_POINT && (value < SURROGATE_FIRST || value > SURROGATE_LAST)) {
 		buf_addc(out, value);
 	} else {
