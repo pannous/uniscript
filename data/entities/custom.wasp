@@ -28,12 +28,15 @@
 // *fillers: the words a Unicode name may drop, in the order reading puts them back (\:syriac-taw is syriac-letter-taw,
 // \:phaistos-bee phaistos-disc-sign-bee); no short name is stored, writing takes the shortest that reads back the same.
 
+// todo: rename to custom { ?
 uniscript {
 	*fillers: "disc-sign vowel-sign numeric-sign letter sign syllable symbol digit hieroglyph ideogram logogram character"
 	less: "<"
+	arrow:"→"
 	colon: ":"
 	greater: ">"
-	empty: "∅"
+	empty: "∅" # ø
+	rem: "⦼" # % mod remainder with negatives -7 ⦼ 3 == -1
 	i: "ⅈ"
 	norm: "‖"
 	mars: "♂"
@@ -44,6 +47,7 @@ uniscript {
 	attention: "⚠️"
 	alarm:"🚨"
 	flash:"⚡️"
+	# thumbsup:"👍",
 	red-hair: "\u{200D}🦰"
 	curly-hair: "\u{200D}🦱"
 	white-hair: "\u{200D}🦳"
