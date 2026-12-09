@@ -62,6 +62,9 @@ const ATTRIBUTE_QUOTE: char = '"';
 const UNICODE_ESCAPE: char = 'U';
 /// `U+1F60D`, `U1F60D`, `0x1F60D` in any case; `U+` before `U`
 const CODE_POINT_PREFIXES: [&str; 6] = ["U+", "u+", "0x", "0X", "U", "u"];
+/// `u+0x1BD6D`, `u0x1BD6D`: a Unicode prefix stacked on a hex one is read, with a warning naming the plain forms
+const UNICODE_PREFIXES: [&str; 4] = ["U+", "u+", "U", "u"];
+const HEX_PREFIXES: [&str; 2] = ["0x", "0X"];
 /// A block operand is a code point only with one of these: `<:bold 0x41>`, `<:red U+2661>`; beef or ubad stay words
 const OPERAND_CODE_POINT_PREFIXES: [&str; 4] = ["U+", "u+", "0x", "0X"];
 const MAX_HEX_DIGITS: usize = 8;
@@ -307,6 +310,12 @@ fn operand_code_point(token: &str) -> Option<char> {
 	OPERAND_CODE_POINT_PREFIXES.iter().find_map(|prefix| token.strip_prefix(prefix)).and_then(|digits| hex_value(digits, 1)).and_then(char::from_u32)
 }
 
+/// The digits after two stacked prefixes: `1bd6d` of `u+0x1bd6d` and `u0x1bd6d`
+fn stacked_hex_digits(token: &str) -> Option<&str> {
+	let rest = UNICODE_PREFIXES.iter().find_map(|prefix| token.strip_prefix(prefix))?;
+	HEX_PREFIXES.iter().find_map(|prefix| rest.strip_prefix(prefix))
+}
+
 /// The names a name without its filler word may stand for, in reading order: one filler (of the space separated
 /// `fillers`) put back after each hyphen in turn, `phaistos-bee` → phaistos-disc-sign-bee, phaistos-vowel-sign-bee, …
 pub fn filled_names<'n>(name: &'n str, fillers: &'n str) -> impl Iterator<Item = String> + 'n {
@@ -314,6 +323,9 @@ pub fn filled_names<'n>(name: &'n str, fillers: &'n str) -> impl Iterator<Item =
 }
 
 pub fn code_point_value(token: &str) -> Option<u32> {
+	if let Some(digits) = stacked_hex_digits(token) {
+		return hex_value(digits, 1);
+	}
 	match CODE_POINT_PREFIXES.iter().find_map(|prefix| token.strip_prefix(prefix)) {
 		Some(digits) => hex_value(digits, 1),
 		None => hex_value(token, MIN_BARE_HEX_DIGITS),
@@ -541,6 +553,9 @@ impl<'a> Uniscript<'a> {
 	/// `written`; None for no code point token
 	fn code_point(&self, token: &str, written: &str, at: usize) -> Option<String> {
 		let value = code_point_value(token)?;
+		if let Some(digits) = stacked_hex_digits(token) {
+			self.warn(format!("{token} has two prefixes: write \\:0x{digits} or \\:U+{value:04X}"), at);
+		}
 		Some(char::from_u32(value).map(String::from).unwrap_or_else(|| {
 			self.warn(format!("invalid code point U+{value:04X}"), at);
 			written.to_string()

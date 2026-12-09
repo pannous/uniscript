@@ -61,3 +61,15 @@ fn to_uniscript_escapes_a_literal_backslash_u() {
 	assert_eq!(to_unicode(&to_uniscript(code)).unwrap(), code);
 	converts("\\<:U>1F60D", "\\U1F60D");
 }
+
+#[test]
+fn stacked_prefixes_are_read_with_a_warning() {
+	for (form, at) in [("\\:u+0x1bd6d", 0), ("\\:u0x1bd6d", 0), ("x <:U+0X1BD6D/>", 2)] {
+		let (text, warnings) = convert(form, WarningMode::Warn).unwrap();
+		assert!(text.ends_with('𛵭'), "{form}: {text}");
+		let hint = format!("{} has two prefixes: write \\:0x", form.trim_start_matches("x ").trim_start_matches("\\:").trim_start_matches("<:").trim_end_matches("/>"));
+		assert_eq!(warnings.len(), 1, "{form}");
+		assert!(warnings[0].message.starts_with(&hint) && warnings[0].message.ends_with("or \\:U+1BD6D") && warnings[0].at == at, "{form}: {:?}", warnings[0]);
+	}
+	assert_eq!(code_point_value("u0x41"), Some(0x41));
+}
