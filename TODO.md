@@ -96,3 +96,4 @@ Uniscript Hanzi (notes/hanzi.md), 2026-10-01:
 - TODO: `\:double-struck-N` reads as the block `double` + `struck-N` (x𝕤𝕥𝕣𝕦𝕔𝕜ℕ), not double-struck N; `<:double-struck N/>` works
 - TODO: reverse spells λ as `\:greek-l` (shortest name), not the well known `\:lambda`; same for ∃ `\:Exists`, ≠ `\:ne`
 - TODO: LaTeX → Unicode (`uniscript --latex`) is in the Sublime plugin only; VS Code and IntelliJ could offer the same commands
+- TODO: the Swift port has LaTeX → Unicode (Uniscript.fromLatex) but not latex_to_uniscript
